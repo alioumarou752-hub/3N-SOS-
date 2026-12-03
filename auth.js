@@ -3,9 +3,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const client = window.supabaseClient;
   const form = document.getElementById("signupForm");
 
-  if (!client || !form) {
-    console.error("Formulaire ou connexion Supabase introuvable.");
-    return;
+  if (!form) {
+  alert("Erreur : formulaire introuvable.");
+  return;
   }
 
   const submitButton = form.querySelector('[type="submit"]');
@@ -16,7 +16,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-
+if (!client) {
+  alert("La connexion à Supabase n'est pas initialisée. Vérifie config.js et supabase.js.");
+  return;
+}
     const firstName =
       document.getElementById("firstName")?.value.trim() || "";
 
