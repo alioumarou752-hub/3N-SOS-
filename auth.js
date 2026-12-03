@@ -1,7 +1,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   const client = window.supabaseClient;
-  const form = document.querySelector("form");
+  const form = document.getElementById("signupForm");
 
   if (!client || !form) {
     console.error("Formulaire ou connexion Supabase introuvable.");
