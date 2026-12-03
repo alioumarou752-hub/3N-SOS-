@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087443">
+  <title>Tableau de bord | 3NSOS</title>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f5f8f6;
+      color: #172b24;
+      font-family: Arial, sans-serif;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 1180px;
+      margin: auto;
+      padding: 28px 22px 55px;
+    }
+
+    .dash-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 38px;
+    }
+
+    .brand {
+      color: #087443;
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      text-decoration: none;
+    }
+
+    .brand span {
+      color: #14231c;
+      font-size: 13px;
+      letter-spacing: 1px;
+      margin-left: 5px;
+    }
+
+    .logout {
+      background: white;
+      color: #b42318;
+      border: 1px solid #f0d5d2;
+      padding: 11px 17px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .welcome {
+      margin-bottom: 25px;
+    }
+
+    .welcome .eyebrow {
+      color: #087443;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+
+    .welcome h1 {
+      font-size: 30px;
+      margin: 0 0 9px;
+      letter-spacing: -1px;
+    }
+
+    .welcome p {
+      color: #718078;
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .availability-card {
+      background: linear-gradient(120deg, #064b2d, #087443);
+      color: white;
+      padding: 25px;
+      border-radius: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 25px rgba(6,75,45,.13);
+    }
+
+    .availability-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .availability-card p {
+      margin: 0;
+      color: #d5e9dd;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .availability-button {
+      border: 0;
+      border-radius: 11px;
+      padding: 14px 20px;
+      background: white;
+      color: #087443;
+      font-weight: 800;
+      cursor: pointer;
+      min-width: 150px;
+    }
+
+    .availability-button.off {
+      background: #e8eeea;
+      color: #52635a;
+    }
+
+    .availability-button:disabled {
+      opacity: .7;
+      cursor: not-allowed;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 34px 0 17px;
+    }
+
+    .section-heading h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+
+    .section-heading span {
+      color: #087443;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 17px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 22px;
+      border-radius: 16px;
+      border: 1px solid #e7eee9;
+      box-shadow: 0 5px 18px rgba(0,0,0,.025);
+    }
+
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e9f5ee;
+      border-radius: 12px;
+      font-size: 20px;
+      margin-bottom: 17px;
+    }
+
+    .stat-card span {
+      color: #718078;
+      font-size: 13px;
+    }
+
+    .stat-card strong {
+      display: block;
+      margin-top: 9px;
+      font-size: 29px;
+      color: #14231c;
+    }
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+
+    .quick-link {
+      background: white;
+      border: 1px solid #e7eee9;
+      border-radius: 15px;
+      padding: 22px 12px;
+      text-align: center;
+      text-decoration: none;
+      color: #172b24;
+      font-weight: 700;
+      transition: .2s ease;
+    }
+
+    .quick-link:hover {
+      border-color: #087443;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(8,116,67,.08);
+    }
+
+    .quick-link .link-icon {
+      width: 48px;
+      height: 48px;
+      background: #e9f5ee;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      margin: 0 auto 13px;
+    }
+
+    .quick-link small {
+      display: block;
+      color: #89968f;
+      font-size: 11px;
+      font-weight: 400;
+      margin-top: 6px;
+    }
+
+    .recent-card {
+      background: white;
+      padding: 23px;
+      border-radius: 16px;
+      border: 1px solid #e7eee9;
+      color: #718078;
+      line-height: 1.7;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: #98a49d;
+      font-size: 12px;
+      margin-top: 38px;
+    }
+
+    @media(max-width: 850px) {
+      .quick-links {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media(max-width: 600px) {
+      .dashboard {
+        padding: 20px 15px 40px;
+      }
+
+      .dash-header {
+        margin-bottom: 30px;
+      }
+
+      .brand {
+        font-size: 21px;
+      }
+
+      .welcome h1 {
+        font-size: 25px;
+      }
+
+      .availability-card {
+        padding: 20px;
+      }
+
+      .availability-button {
+        width: 100%;
+      }
+
+      .stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 11px;
+      }
+
+      .stat-card {
+        padding: 17px;
+      }
+
+      .stat-card strong {
+        font-size: 25px;
+      }
+
+      .quick-links {
+        grid-template-columns: 1fr 1fr;
+        gap: 11px;
+      }
+
+      .quick-link {
+        padding: 18px 8px;
+      }
+    }
+
+    @media(max-width: 360px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="dashboard">
+
+    <header class="dash-header">
+      <a href="index.html" class="brand">
+        3NSOS <span>LIVREUR</span>
+      </a>
+
+      <button class="logout" id="logoutBtn">
+        Déconnexion
+      </button>
+    </header>
+
+    <section class="welcome">
+      <div class="eyebrow">Espace professionnel</div>
+      <h1>Bonjour, <span id="welcomeName">Livreur</span> 👋</h1>
+      <p>Bienvenue dans votre espace de travail 3NSOS.</p>
+    </section>
+
+    <section class="availability-card">
+      <div>
+        <h3 id="availabilityStatus">Vérification de votre disponibilité...</h3>
+        <p>Activez votre disponibilité pour recevoir de nouvelles commandes.</p>
+      </div>
+
+      <button class="availability-button off" id="availabilityBtn" disabled>
+        Chargement...
+      </button>
+    </section>
+
+    <div class="section-heading">
+      <h2>Vue d'ensemble</h2>
+      <span>VOTRE ACTIVITÉ</span>
+    </div>
+
+    <section class="stats">
+
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <span>Nouvelles commandes</span>
+        <strong id="newOrdersCount">0</strong>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <span>Livraisons effectuées</span>
+        <strong id="completedCount">0</strong>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">🛵</div>
+        <span>Livraisons en cours</span>
+        <strong id="activeOrdersCount">0</strong>
+      </div>
+
+    </section>
+
+    <div class="section-heading">
+      <h2>Accès rapide</h2>
+      <span>VOS SERVICES</span>
+    </div>
+
+    <section class="quick-links">
+
+      <a class="quick-link" href="commandes.html">
+        <div class="link-icon">📦</div>
+        Commandes
+        <small>Voir les demandes</small>
+      </a>
+
+      <a class="quick-link" href="livraison.html">
+        <div class="link-icon">🛵</div>
+        Livraison
+        <small>Ma livraison active</small>
+      </a>
+
+      <a class="quick-link" href="historique.html">
+        <div class="link-icon">📋</div>
+        Historique
+        <small>Mes livraisons passées</small>
+      </a>
+
+      <a class="quick-link" href="revenus.html">
+        <div class="link-icon">💰</div>
+        Revenus
+        <small>Mes gains</small>
+      </a>
+
+      <a class="quick-link" href="profil.html">
+        <div class="link-icon">👤</div>
+        Mon profil
+        <small>Mes informations</small>
+      </a>
+
+    </section>
+
+    <div class="section-heading">
+      <h2>Activité récente</h2>
+    </div>
+
+    <section class="recent-card" id="recentActivity">
+      Vos dernières activités apparaîtront ici.
+    </section>
+
+    <div class="footer-note">
+      3NSOS — Les Nigériens nourrissent les Nigériens.
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/dashboard.js"></script>
+
+</body>
+</html>

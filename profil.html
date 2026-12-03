@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087f5b">
+  <title>Mon profil | 3N SOS LIVREUR</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body { margin:0; background:#f3f7f5; color:#172b24; font-family:Arial,sans-serif; }
+    .page { max-width:800px; margin:auto; padding:24px 16px 50px; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .brand { color:#087f5b; font-size:22px; font-weight:800; text-decoration:none; }
+    .back { color:#087f5b; text-decoration:none; font-weight:600; }
+    h1 { font-size:27px; margin:30px 0 8px; }
+    .intro { color:#718078; margin-bottom:24px; }
+    .card { background:white; border-radius:16px; padding:24px; box-shadow:0 5px 20px rgba(0,0,0,.035); }
+    .avatar { width:75px; height:75px; border-radius:50%; display:grid; place-items:center; background:#e5f3ed; color:#087f5b; font-size:32px; margin-bottom:14px; }
+    .status { display:inline-block; padding:7px 12px; border-radius:20px; background:#fff4d6; color:#946200; font-size:13px; font-weight:700; }
+    .status.approved { background:#e5f3ed; color:#087f5b; }
+    .status.suspended { background:#fde9e7; color:#b42318; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:25px; }
+    label { display:block; color:#718078; font-size:13px; margin-bottom:7px; }
+    input { width:100%; box-sizing:border-box; border:1px solid #dce5df; border-radius:9px; padding:13px; font-size:15px; color:#172b24; outline:none; }
+    input:focus { border-color:#087f5b; }
+    input[readonly] { background:#f5f7f6; color:#65756d; }
+    .field { min-width:0; }
+    .actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:25px; }
+    .btn { border:0; border-radius:9px; padding:13px 18px; font-weight:700; cursor:pointer; }
+    .primary { background:#087f5b; color:white; }
+    .secondary { background:#e5f3ed; color:#087f5b; }
+    .btn:disabled { opacity:.6; }
+    .message {
+  margin-top:15px;
+  padding:12px;
+  border-radius:9px;
+  display:none;
+  font-size:14px;
+  background:#e5f3ed;
+    }
+    @media(max-width:550px) { .grid { grid-template-columns:1fr; } h1 {font-size:23px;} }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <a class="brand" href="tableau-de-bord.html">3N SOS LIVREUR</a>
+      <a class="back" href="tableau-de-bord.html">← Tableau de bord</a>
+    </header>
+
+    <h1>Mon profil</h1>
+    <p class="intro">Consultez et mettez à jour vos informations personnelles.</p>
+
+    <section class="card">
+      <div class="avatar">👤</div>
+      <h2 id="profileName">Mon espace livreur</h2>
+      <span class="status" id="driverStatus">Vérification...</span>
+
+      <form id="profileForm">
+        <div class="grid">
+          <div class="field">
+            <label for="firstName">Prénom</label>
+            <input id="firstName" required maxlength="60">
+          </div>
+
+          <div class="field">
+            <label for="lastName">Nom</label>
+            <input id="lastName" required maxlength="60">
+          </div>
+
+          <div class="field">
+            <label for="phone">Téléphone</label>
+            <input id="phone" type="tel" required maxlength="20">
+          </div>
+
+          <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input id="email" type="email" readonly>
+          </div>
+
+          <div class="field">
+            <label for="district">Quartier</label>
+            <input id="district" required maxlength="100">
+          </div>
+
+          <div class="field">
+            <label for="vehicle">Moyen de déplacement</label>
+            <input id="vehicle" value="Moto" readonly>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" id="saveProfileBtn">Enregistrer les modifications</button>
+          <button type="button" class="btn secondary" id="logoutBtn">Déconnexion</button>
+        </div>
+
+        <div class="message" id="profileMessage"></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/profil.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087f5b">
+  <title>Ma livraison | 3N SOS LIVREUR</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body { margin:0; background:#f3f7f5; color:#172b24; font-family:Arial,sans-serif; }
+    .page { max-width:850px; margin:auto; padding:24px 16px 50px; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .brand { color:#087f5b; font-size:22px; font-weight:800; text-decoration:none; }
+    .back { color:#087f5b; text-decoration:none; font-weight:600; }
+    h1 { font-size:27px; margin:30px 0 8px; }
+    .intro { color:#718078; margin:0 0 22px; }
+    .card { background:white; border-radius:16px; padding:22px; margin-bottom:16px; box-shadow:0 5px 20px rgba(0,0,0,.035); }
+    .status { display:inline-block; padding:7px 12px; border-radius:20px; background:#fff4d6; color:#946200; font-weight:700; font-size:13px; }
+    .status.active { background:#e5f3ed; color:#087f5b; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px; }
+    .item { background:#f7faf8; padding:13px; border-radius:10px; min-width:0; }
+    .item small { display:block; color:#718078; margin-bottom:6px; }
+    .item strong { overflow-wrap:anywhere; font-size:15px; }
+    .actions { display:grid; gap:12px; margin-top:20px; }
+    .btn { width:100%; padding:15px; border:0; border-radius:10px; font-weight:700; font-size:15px; cursor:pointer; }
+    .primary { background:#087f5b; color:white; }
+    .secondary { background:#e5f3ed; color:#087f5b; }
+    .btn:disabled { opacity:.55; cursor:wait; }
+    .message { background:white; padding:22px; border-radius:12px; color:#718078; line-height:1.6; }
+    .notice { color:#718078; font-size:13px; line-height:1.5; margin-top:14px; }
+    @media(max-width:520px) { .grid { grid-template-columns:1fr; } h1 { font-size:23px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <a class="brand" href="tableau-de-bord.html">3N SOS LIVREUR</a>
+      <a class="back" href="commandes.html">← Commandes</a>
+    </header>
+
+    <h1>Ma livraison</h1>
+    <p class="intro">Consultez votre mission et mettez à jour son avancement.</p>
+
+    <section id="deliveryContainer">
+      <div class="message">Chargement de votre livraison...</div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/livraison.js"></script>
+</body>
+</html>

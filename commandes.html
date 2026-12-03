@@ -1,0 +1,316 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087443">
+  <title>Mes commandes | 3NSOS</title>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f5f8f6;
+      color: #172b24;
+      font-family: Arial, sans-serif;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: auto;
+      padding: 25px 20px 55px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 42px;
+    }
+
+    .brand {
+      color: #087443;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      text-decoration: none;
+    }
+
+    .brand span {
+      font-size: 13px;
+      color: #14231c;
+      letter-spacing: 0;
+    }
+
+    .back {
+      color: #087443;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .eyebrow {
+      color: #087443;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 30px;
+      margin: 0 0 10px;
+      letter-spacing: -1px;
+    }
+
+    .intro {
+      color: #718078;
+      line-height: 1.7;
+      margin: 0;
+      max-width: 650px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin: 27px 0 20px;
+    }
+
+    .refresh {
+      border: 1px solid #d5e9dd;
+      border-radius: 10px;
+      padding: 12px 18px;
+      background: #e9f5ee;
+      color: #087443;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .refresh:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    #ordersList {
+      display: grid;
+      gap: 16px;
+    }
+
+    .order {
+      background: white;
+      border: 1px solid #e7eee9;
+      border-radius: 17px;
+      padding: 23px;
+      box-shadow: 0 5px 18px rgba(0,0,0,.025);
+    }
+
+    .order-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .order-number {
+      font-weight: 800;
+      color: #172b24;
+      font-size: 15px;
+    }
+
+    .status {
+      padding: 8px 12px;
+      border-radius: 20px;
+      background: #e9f5ee;
+      color: #087443;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .detail {
+      background: #f7faf8;
+      border: 1px solid #edf2ee;
+      padding: 15px;
+      border-radius: 11px;
+      min-width: 0;
+    }
+
+    .detail small {
+      display: block;
+      color: #718078;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    .detail strong {
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .notes {
+      background: #f7faf8;
+      border-left: 3px solid #087443;
+      padding: 12px 14px;
+      color: #65756d;
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 12px 0;
+      border-radius: 5px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 19px;
+    }
+
+    .action {
+      display: inline-block;
+      text-decoration: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .call {
+      background: #087443;
+      color: white;
+    }
+
+    .view {
+      background: #e9f5ee;
+      color: #087443;
+    }
+
+    .action:hover {
+      opacity: .9;
+    }
+
+    .message {
+      background: white;
+      border: 1px solid #e7eee9;
+      padding: 28px 22px;
+      border-radius: 15px;
+      color: #718078;
+      line-height: 1.8;
+      text-align: center;
+    }
+
+    .page-footer {
+      text-align: center;
+      color: #98a49d;
+      font-size: 12px;
+      margin-top: 40px;
+    }
+
+    @media(max-width: 600px) {
+      .page {
+        padding: 20px 14px 40px;
+      }
+
+      .top {
+        margin-bottom: 34px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      .toolbar {
+        justify-content: stretch;
+      }
+
+      .refresh {
+        width: 100%;
+      }
+
+      .details {
+        grid-template-columns: 1fr;
+      }
+
+      .order {
+        padding: 17px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .action {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+
+    <header class="top">
+      <a class="brand" href="tableau-de-bord.html">
+        3NSOS <span>LIVREUR</span>
+      </a>
+
+      <a class="back" href="tableau-de-bord.html">
+        ← Tableau de bord
+      </a>
+    </header>
+
+    <section>
+      <div class="eyebrow">Espace livreur</div>
+
+      <h1>Mes commandes</h1>
+
+      <p class="intro">
+        Retrouvez ici uniquement les commandes qui vous sont attribuées
+        par l'administration. Consultez les informations du client
+        et contactez-le pour effectuer votre livraison.
+      </p>
+    </section>
+
+    <div class="toolbar">
+      <button class="refresh" id="refreshBtn" type="button">
+        ↻ Actualiser mes commandes
+      </button>
+    </div>
+
+    <section id="ordersList" aria-live="polite">
+      <div class="message">
+        Chargement de vos commandes...
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      3NSOS — Les Nigériens nourrissent les Nigériens.
+    </footer>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/commandes.js"></script>
+</body>
+</html>

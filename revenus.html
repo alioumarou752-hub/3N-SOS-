@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087443">
+  <title>Mes revenus | 3N SOS</title>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f5f8f6;
+      color: #172b24;
+      font-family: Arial, sans-serif;
+    }
+
+    .income-container {
+      width: min(950px, 94%);
+      margin: 25px auto;
+      padding-bottom: 40px;
+    }
+
+    .income-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+
+    .brand {
+      color: #087443;
+      font-size: 22px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .income-card {
+      background: white;
+      border: 1px solid #e7eee9;
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,.03);
+    }
+
+    .income-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .income-number {
+      font-size: 30px;
+      font-weight: 800;
+      color: #087443;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .income-label {
+      color: #718078;
+      font-size: 14px;
+    }
+
+    .income-notice {
+      background: #e9f5ee;
+      border: 1px solid #d5e9dd;
+      color: #24583b;
+      padding: 17px;
+      border-radius: 12px;
+      line-height: 1.7;
+    }
+
+    .income-button {
+      display: inline-block;
+      padding: 11px 15px;
+      border-radius: 9px;
+      background: #087443;
+      color: white;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    @media(max-width: 550px) {
+      .income-button {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="income-container">
+
+    <header class="income-header">
+      <div>
+        <a class="brand" href="tableau-de-bord.html">3N SOS LIVREUR</a>
+        <h1>Mes revenus</h1>
+        <p>Consultez vos livraisons terminées et vos gains.</p>
+      </div>
+
+      <a href="tableau-de-bord.html" class="income-button">
+        ← Tableau de bord
+      </a>
+    </header>
+
+    <div id="incomeMessage" class="income-card">
+      Chargement de vos informations...
+    </div>
+
+    <section id="incomeContent" hidden>
+
+      <div class="income-grid">
+
+        <div class="income-card">
+          <div class="income-label">Livraisons terminées</div>
+          <div class="income-number" id="completedCount">0</div>
+        </div>
+
+        <div class="income-card">
+          <div class="income-label">Revenus calculés</div>
+          <div class="income-number" id="totalIncome">0 FCFA</div>
+        </div>
+
+        <div class="income-card">
+          <div class="income-label">Paiements enregistrés</div>
+          <div class="income-number" id="paymentStatus">À confirmer</div>
+        </div>
+
+      </div>
+
+      <div class="income-notice">
+        <strong>Comment sont calculés vos gains ?</strong>
+        <p>
+          Jusqu'à 9 km : 1 000 FCFA par livraison.
+          Au-delà de 9 km : 1 500 FCFA par livraison.
+        </p>
+        <p>
+          Le calcul dépend de la distance enregistrée pour chaque commande.
+          Les montants affichés correspondent aux gains calculés,
+          et ne signifient pas nécessairement que le paiement a déjà été effectué.
+        </p>
+      </div>
+
+      <div id="incomeDetails"></div>
+
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/revenus.js"></script>
+
+</body>
+</html>

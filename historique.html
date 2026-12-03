@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#087443">
+  <title>Mon historique | 3N SOS</title>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f5f8f6;
+      color: #172b24;
+      font-family: Arial, sans-serif;
+    }
+
+    .history-container {
+      width: min(950px, 94%);
+      margin: 25px auto;
+      padding-bottom: 40px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+
+    .brand {
+      color: #087443;
+      font-size: 22px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .history-card {
+      background: white;
+      border: 1px solid #e7eee9;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,.03);
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .history-status {
+      padding: 7px 11px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-delivered {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-cancelled {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .history-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .history-detail {
+      background: #f7faf8;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .history-detail small {
+      display: block;
+      color: #718078;
+      margin-bottom: 5px;
+    }
+
+    .history-detail strong {
+      color: #172b24;
+      font-size: 14px;
+    }
+
+    .history-empty {
+      background: white;
+      border: 1px dashed #cbd5d1;
+      border-radius: 15px;
+      padding: 30px 18px;
+      text-align: center;
+      color: #718078;
+      line-height: 1.7;
+    }
+
+    .history-button {
+      display: inline-block;
+      padding: 11px 15px;
+      border-radius: 9px;
+      background: #087443;
+      color: white;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    @media(max-width: 550px) {
+      .history-header {
+        align-items: flex-start;
+      }
+
+      .history-button {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="history-container">
+
+    <header class="history-header">
+      <div>
+        <a class="brand" href="tableau-de-bord.html">3N SOS LIVREUR</a>
+        <h1>Mon historique</h1>
+        <p>Retrouvez vos livraisons passées et leurs informations.</p>
+      </div>
+
+      <a href="tableau-de-bord.html" class="history-button">
+        ← Tableau de bord
+      </a>
+    </header>
+
+    <div id="historyMessage" class="history-empty">
+      Chargement de votre historique...
+    </div>
+
+    <div id="historyList"></div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/historique.js"></script>
+
+</body>
+</html>
