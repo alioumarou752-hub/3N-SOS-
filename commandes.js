@@ -1,227 +1,381 @@
 
-document.addEventListener("DOMContentLoaded", async function () {
+document.addEventListener("adminAuthorized", () => {
   const client = window.supabaseClient;
+
   const list = document.getElementById("ordersList");
-  const refreshBtn = document.getElementById("refreshBtn");
+  const message = document.getElementById("ordersMessage");
+  const searchInput = document.getElementById("orderSearch");
+  const statusFilter = document.getElementById("orderStatusFilter");
+  const refreshButton = document.getElementById("refreshOrders");
 
-  // Supprimer les anciens onglets :
-  // Disponibles / Mes commandes / Toutes
-  document.querySelectorAll(".tab").forEach(tab => {
-    tab.remove();
-  });
+  if (!client || !list || !message || !searchInput || !statusFilter) {
+    console.error("Configuration ou éléments de la page introuvables.");
+    return;
+  }
 
-  const tabsContainer = document.querySelector(".tabs");
-  if (tabsContainer) tabsContainer.remove();
+  let allOrders = [];
+  let messageTimer = null;
 
-  function showMessage(message) {
-    if (!list) return;
+  const statusLabels = {
+    pending: "En attente",
+    assigned: "Attribuée",
+    accepted: "Acceptée",
+    in_delivery: "En livraison",
+    delivered: "Livrée",
+    cancelled: "Annulée"
+  };
+
+  function showMessage(text, isError = false, temporary = false) {
+    message.textContent = text;
+    message.style.display = "block";
+    message.style.color = isError ? "#b42318" : "#16794b";
+
+    if (messageTimer) clearTimeout(messageTimer);
+
+    if (temporary) {
+      messageTimer = setTimeout(() => {
+        message.style.display = "none";
+      }, 7000);
+    }
+  }
+
+  function formatDate(date) {
+    if (!date) return "Non renseignée";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date inconnue";
+    }
+
+    return parsedDate.toLocaleString("fr-FR");
+  }
+
+  function createCell(value) {
+    const cell = document.createElement("td");
+
+    cell.textContent =
+      value === null || value === undefined || value === ""
+        ? "Non renseigné"
+        : String(value);
+
+    return cell;
+  }
+
+  function updateCounters() {
+    const total = document.getElementById("totalOrders");
+    const pending = document.getElementById("pendingOrders");
+    const assigned = document.getElementById("assignedOrders");
+    const delivered = document.getElementById("deliveredOrders");
+
+    if (total) total.textContent = allOrders.length;
+
+    if (pending) {
+      pending.textContent =
+        allOrders.filter(order => order.status === "pending").length;
+    }
+
+    if (assigned) {
+      assigned.textContent =
+        allOrders.filter(order =>
+          ["assigned", "accepted", "in_delivery"].includes(order.status)
+        ).length;
+    }
+
+    if (delivered) {
+      delivered.textContent =
+        allOrders.filter(order => order.status === "delivered").length;
+    }
+  }
+
+  function upsertOrder(order) {
+    if (!order || !order.id) return;
+
+    const index = allOrders.findIndex(item => item.id === order.id);
+
+    if (index === -1) {
+      allOrders.unshift(order);
+    } else {
+      const oldOrder = allOrders[index];
+
+      const oldDate = new Date(oldOrder.updated_at || oldOrder.created_at || 0);
+      const newDate = new Date(order.updated_at || order.created_at || 0);
+
+      if (newDate >= oldDate) {
+        allOrders[index] = { ...oldOrder, ...order };
+      }
+    }
+
+    allOrders.sort((a, b) =>
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+
+    updateCounters();
+    renderOrders();
+  }
+
+  function showOrderDetails(order) {
+    const details = [
+      "COMMANDE 3N SOS",
+      "-------------------------",
+      "Client : " + order.customer_name,
+      "Téléphone : " + order.customer_phone,
+      "Adresse : " + order.delivery_address,
+      "Quartier : " + order.district,
+      "Gaz : " + (order.gas_size || "Non renseigné"),
+      "Quantité : " + order.quantity,
+      "Statut : " + (statusLabels[order.status] || order.status),
+      "Distance : " +
+        (order.distance_km !== null && order.distance_km !== undefined
+          ? order.distance_km + " km"
+          : "Non renseignée"),
+      "Gain livreur : " +
+        (order.driver_earning !== null &&
+        order.driver_earning !== undefined
+          ? order.driver_earning + " FCFA"
+          : "Non calculé"),
+      "Commission 3N SOS : " +
+        (order.company_commission ?? 300) + " FCFA",
+      "ID livreur : " +
+        (order.assigned_driver_id || "Aucun livreur attribué"),
+      "Notes : " + (order.notes || "Aucune"),
+      "Créée le : " + formatDate(order.created_at)
+    ];
+
+    window.alert(details.join("\n"));
+  }
+
+  function renderOrders() {
+    const search = searchInput.value.trim().toLowerCase();
+    const filter = statusFilter.value;
+
+    const filtered = allOrders.filter(order => {
+      const searchable = [
+        order.customer_name,
+        order.customer_phone,
+        order.delivery_address,
+        order.district,
+        order.gas_size
+      ].join(" ").toLowerCase();
+
+      const matchesSearch = searchable.includes(search);
+      const matchesStatus =
+        filter === "all" || order.status === filter;
+
+      return matchesSearch && matchesStatus;
+    });
 
     list.innerHTML = "";
-    const box = document.createElement("div");
-    box.className = "message";
-    box.textContent = message;
-    list.appendChild(box);
-  }
 
-  if (!list) return;
+    if (filtered.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
 
-  if (!client) {
-    showMessage("Connexion au serveur indisponible.");
-    return;
-  }
+      cell.colSpan = 8;
+      cell.textContent = "Aucune commande correspondante.";
 
-  // Vérifier la connexion du livreur
-  const { data: authData, error: authError } =
-    await client.auth.getUser();
-
-  if (authError || !authData.user) {
-    window.location.href = "connexion.html";
-    return;
-  }
-
-  const currentUser = authData.user;
-
-  // Vérifier que le compte livreur est approuvé
-  const { data: driver, error: driverError } = await client
-    .from("driver_profiles")
-    .select("status")
-    .eq("user_id", currentUser.id)
-    .maybeSingle();
-
-  if (driverError || !driver || driver.status !== "approved") {
-    showMessage(
-      "Votre compte livreur n'est pas encore autorisé à consulter les commandes."
-    );
-    return;
-  }
-
-  function formatDate(value) {
-    if (!value) return "Non renseignée";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return "Date indisponible";
+      row.appendChild(cell);
+      list.appendChild(row);
+      return;
     }
 
-    return date.toLocaleString("fr-FR", {
-      dateStyle: "short",
-      timeStyle: "short"
+    filtered.forEach(order => {
+      const row = document.createElement("tr");
+
+      const nameCell = createCell(order.customer_name);
+      const phoneCell = createCell(order.customer_phone);
+
+      const addressCell = createCell(
+        (order.delivery_address || "") +
+        " — " +
+        (order.district || "")
+      );
+
+      const gasCell = createCell(order.gas_size);
+      const quantityCell = createCell(order.quantity);
+
+      const statusCell = document.createElement("td");
+      const badge = document.createElement("span");
+
+      badge.className =
+        "order-status " +
+        (order.status === "delivered"
+          ? "delivered"
+          : order.status === "cancelled"
+            ? "cancelled"
+            : order.status === "pending"
+              ? "pending"
+              : "assigned");
+
+      badge.textContent =
+        statusLabels[order.status] || "Statut inconnu";
+
+      statusCell.appendChild(badge);
+
+      const dateCell = createCell(formatDate(order.created_at));
+
+      const actionsCell = document.createElement("td");
+      const detailsButton = document.createElement("button");
+
+      detailsButton.type = "button";
+      detailsButton.textContent = "Voir détails";
+      detailsButton.className = "driver-action approve";
+
+      detailsButton.addEventListener("click", () => {
+        showOrderDetails(order);
+      });
+
+      actionsCell.appendChild(detailsButton);
+
+      row.append(
+        nameCell,
+        phoneCell,
+        addressCell,
+        gasCell,
+        quantityCell,
+        statusCell,
+        dateCell,
+        actionsCell
+      );
+
+      list.appendChild(row);
     });
-  }
-
-  function addDetail(container, label, value) {
-    const block = document.createElement("div");
-    block.className = "detail";
-
-    const small = document.createElement("small");
-    small.textContent = label;
-
-    const strong = document.createElement("strong");
-    strong.textContent =
-      value !== null && value !== undefined && value !== ""
-        ? String(value)
-        : "Non renseigné";
-
-    block.append(small, strong);
-    container.appendChild(block);
-  }
-
-  function getStatusLabel(status) {
-    const labels = {
-      pending: "En attente",
-      assigned: "Attribuée",
-      accepted: "Attribuée",
-      in_delivery: "En livraison",
-      delivered: "Livrée",
-      cancelled: "Annulée"
-    };
-
-    return labels[status] || status || "Statut inconnu";
-  }
-
-  function createOrderCard(order) {
-    const card = document.createElement("article");
-    card.className = "order";
-
-    // En-tête de la commande
-    const head = document.createElement("div");
-    head.className = "order-head";
-
-    const number = document.createElement("span");
-    number.className = "order-number";
-    number.textContent = "Commande #" + String(order.id).slice(0, 8);
-
-    const status = document.createElement("span");
-    status.className = "status";
-    status.textContent = getStatusLabel(order.status);
-
-    head.append(number, status);
-
-    // Informations du client et de la livraison
-    const details = document.createElement("div");
-    details.className = "details";
-
-    addDetail(details, "Nom du client", order.customer_name);
-    addDetail(details, "Téléphone", order.customer_phone);
-    addDetail(details, "Quartier", order.district);
-    addDetail(details, "Adresse de livraison", order.delivery_address);
-    addDetail(details, "Format de bouteille", order.gas_size);
-    addDetail(details, "Quantité", order.quantity);
-    addDetail(details, "Date de commande", formatDate(order.created_at));
-
-    card.append(head, details);
-
-    // Précisions éventuelles
-    if (order.notes) {
-      const notes = document.createElement("p");
-      notes.className = "notes";
-      notes.textContent = "Précisions : " + order.notes;
-      card.appendChild(notes);
-    }
-
-    // Actions
-    const actions = document.createElement("div");
-    actions.className = "actions";
-
-    // Bouton d'appel du client
-    if (order.customer_phone) {
-      const callBtn = document.createElement("a");
-      callBtn.className = "action call";
-      callBtn.href =
-        "tel:" + String(order.customer_phone).replace(/[^\d+]/g, "");
-      callBtn.textContent = "📞 Appeler le client";
-      actions.appendChild(callBtn);
-    }
-
-    // Accéder au suivi de sa livraison
-    if (
-      order.status === "assigned" ||
-      order.status === "accepted" ||
-      order.status === "in_delivery"
-    ) {
-      const viewBtn = document.createElement("a");
-      viewBtn.className = "action view";
-      viewBtn.href = "livraison.html";
-      viewBtn.textContent = "Voir ma livraison";
-      actions.appendChild(viewBtn);
-    }
-
-    if (actions.children.length > 0) {
-      card.appendChild(actions);
-    }
-
-    return card;
   }
 
   async function loadOrders() {
-    showMessage("Chargement de vos commandes...");
-
-    if (refreshBtn) {
-      refreshBtn.disabled = true;
-    }
-
-    // Ne récupérer que les commandes attribuées à ce livreur.
-    // La politique RLS de Supabase applique également cette restriction.
-    const { data, error } = await client
-      .from("delivery_orders")
-      .select(
-        "id,customer_name,customer_phone,delivery_address,district,gas_size,quantity,notes,status,assigned_driver_id,created_at"
-      )
-      .eq("assigned_driver_id", currentUser.id)
-      .order("created_at", { ascending: false });
-
-    if (refreshBtn) {
-      refreshBtn.disabled = false;
-    }
-
-    if (error) {
-      console.error("Erreur de chargement :", error);
-      showMessage(
-        "Impossible de charger vos commandes. " + error.message
-      );
-      return;
-    }
-
+    showMessage("Chargement des commandes...");
     list.innerHTML = "";
 
-    const orders = data || [];
+    try {
+      const { data, error } = await client
+        .from("delivery_orders")
+        .select(`
+          id,
+          customer_id,
+          customer_name,
+          customer_phone,
+          delivery_address,
+          district,
+          gas_size,
+          quantity,
+          notes,
+          status,
+          assigned_driver_id,
+          created_at,
+          updated_at,
+          distance_km,
+          driver_earning,
+          company_commission
+        `)
+        .order("created_at", { ascending: false });
 
-    if (orders.length === 0) {
+      if (error) throw error;
+
+      (data || []).forEach(order => upsertOrder(order));
+
+      renderOrders();
+      updateCounters();
+
+      message.style.display = "none";
+
+      if (allOrders.length === 0) {
+        showMessage("Aucune commande enregistrée pour le moment.");
+      }
+    } catch (error) {
+      console.error("Erreur de chargement :", error);
+
       showMessage(
-        "Vous n'avez aucune commande attribuée pour le moment. Les nouvelles commandes apparaîtront ici dès que l'administrateur vous les attribuera."
+        "Impossible de charger les commandes : " + error.message,
+        true
       );
-      return;
     }
+  }
 
-    orders.forEach(order => {
-      list.appendChild(createOrderCard(order));
+  // Réception automatique des nouvelles commandes et des modifications.
+  const realtimeChannel = client
+    .channel("admin-delivery-orders")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "delivery_orders"
+      },
+      payload => {
+        console.log("Événement Realtime :", payload);
+
+        if (payload.eventType === "INSERT") {
+          const newOrder = payload.new;
+
+          upsertOrder(newOrder);
+
+          showMessage(
+            "🔔 Nouvelle commande reçue de " +
+            (newOrder.customer_name || "un client") +
+            " !",
+            false,
+            true
+          );
+
+          // Vibration facultative sur les téléphones compatibles.
+          if (navigator.vibrate) {
+            navigator.vibrate([200, 100, 200]);
+          }
+        }
+
+        if (payload.eventType === "UPDATE") {
+          upsertOrder(payload.new);
+          showMessage(
+            "Une commande vient d'être mise à jour.",
+            false,
+            true
+          );
+        }
+
+        if (payload.eventType === "DELETE") {
+          const deletedId = payload.old && payload.old.id;
+
+          if (deletedId) {
+            allOrders = allOrders.filter(
+              order => order.id !== deletedId
+            );
+
+            updateCounters();
+            renderOrders();
+          }
+        }
+      }
+    )
+    .subscribe(status => {
+      console.log("État Realtime :", status);
+
+      if (status === "SUBSCRIBED") {
+        showMessage(
+          "✓ Réception automatique des commandes activée.",
+          false,
+          true
+        );
+      }
+
+      if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT" ||
+        status === "CLOSED"
+      ) {
+        showMessage(
+          "Connexion temps réel interrompue. Vérifie ta connexion Internet.",
+          true
+        );
+      }
     });
+
+  searchInput.addEventListener("input", renderOrders);
+  statusFilter.addEventListener("change", renderOrders);
+
+  if (refreshButton) {
+    refreshButton.addEventListener("click", loadOrders);
   }
 
-  if (refreshBtn) {
-    refreshBtn.addEventListener("click", loadOrders);
-  }
-
-  await loadOrders();
+  // Chargement initial des commandes.
+  loadOrders();
 });
