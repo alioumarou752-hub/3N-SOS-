@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3N SOS - Tableau de bord livreur</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f5;color:#183126}
+header{background:#087b43;color:white;padding:20px}
+header h2{margin:0}
+main{max-width:900px;margin:25px auto;padding:15px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+nav a{background:white;padding:10px 13px;border-radius:9px;text-decoration:none;color:#087b43;font-weight:bold}
+.welcome{background:white;padding:22px;border-radius:15px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 12px #0000000a}
+.number{font-size:28px;font-weight:bold;color:#087b43;margin-top:10px}
+.availability{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+button{background:#087b43;color:white;border:0;padding:13px 17px;border-radius:9px;font-weight:bold}
+button:disabled{opacity:.6}
+.logout{background:#b83232;margin-top:20px}
+#message{margin:15px 0;color:#68776e}
+.status{font-weight:bold;color:#087b43}
+@media(max-width:550px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>3N SOS — Espace livreur</h2>
+</header>
+
+<main>
+
+<nav>
+<a href="tableau-de-bord.html">Accueil</a>
+<a href="commandes.html">Mes missions</a>
+<a href="livraison.html">Livraisons</a>
+<a href="historique.html">Historique</a>
+<a href="revenus.html">Revenus</a>
+<a href="profil.html">Mon profil</a>
+</nav>
+
+<section class="welcome">
+<h1>Bonjour <span id="prenom">Livreur</span> 👋</h1>
+<p>Bienvenue dans ton espace professionnel 3N SOS.</p>
+<p>Statut du compte : <span class="status" id="statut">Chargement...</span></p>
+</section>
+
+<section class="card">
+<div class="availability">
+<div>
+<strong>Ma disponibilité</strong>
+<p id="disponibilite">Chargement...</p>
+</div>
+<button id="toggleBtn" disabled>Chargement...</button>
+</div>
+</section>
+
+<h2>Mes statistiques</h2>
+
+<section class="grid">
+<div class="card">
+<small>Mes missions en cours</small>
+<div class="number" id="enCours">0</div>
+</div>
+
+<div class="card">
+<small>Livraisons terminées</small>
+<div class="number" id="terminees">0</div>
+</div>
+
+<div class="card">
+<small>Mes gains calculés</small>
+<div class="number" id="gains">0 FCFA</div>
+</div>
+
+<div class="card">
+<small>Type de véhicule</small>
+<div class="number" id="vehicule">-</div>
+</div>
+</section>
+
+<p id="message"></p>
+
+<button class="logout" id="deconnexion">Se déconnecter</button>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://kfbsehewevglugxayxer.supabase.co";
+const SUPABASE_KEY="sb_publishable_Q3QOJqGAmtP5tVL2aH5lRQ_PQLKp3e0";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let utilisateur=null;
+let disponible=false;
+let verrou=false;
+
+function fcfa(n){
+ return Number(n||0).toLocaleString("fr-FR")+" FCFA";
+}
+
+async function chargerDashboard(){
+ const message=document.getElementById("message");
+
+ const {data:{user},error:authError}=await db.auth.getUser();
+
+ if(authError||!user){
+  window.location.href="connexion.html";
+  return;
+ }
+
+ utilisateur=user;
+
+ const {data:profil,error:profilError}=await db
+  .from("profiles")
+  .select("first_name,last_name")
+  .eq("id",user.id)
+  .maybeSingle();
+
+ if(profilError){
+  message.textContent="Erreur profil : "+profilError.message;
+  return;
+ }
+
+ const {data:livreur,error:livreurError}=await db
+  .from("driver_profiles")
+  .select("status,is_available,vehicle_type")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(livreurError||!livreur){
+  message.textContent="Profil livreur introuvable.";
+  return;
+ }
+
+ if(livreur.status!=="approved"){
+  message.textContent="Ton compte est en attente de validation par l'administration.";
+  document.getElementById("statut").textContent="En attente";
+  document.getElementById("toggleBtn").disabled=true;
+  return;
+ }
+
+ document.getElementById("prenom").textContent=profil?.first_name||"Livreur";
+ document.getElementById("statut").textContent="Approuvé";
+ document.getElementById("vehicule").textContent=livreur.vehicle_type||"Non renseigné";
+
+ disponible=livreur.is_available;
+ actualiserDisponibilite();
+
+ const {data:commandes,error:commandesError}=await db
+  .from("delivery_orders")
+  .select("status,driver_earning")
+  .eq("assigned_driver_id",user.id);
+
+ if(commandesError){
+  message.textContent="Erreur de chargement des statistiques : "+commandesError.message;
+  return;
+ }
+
+ const liste=commandes||[];
+
+ const enCours=liste.filter(c=>
+  ["assigned","accepted","in_delivery"].includes(c.status)
+ ).length;
+
+ const terminees=liste.filter(c=>c.status==="delivered");
+
+ const gains=terminees.reduce((total,c)=>
+  total+Number(c.driver_earning||0),0
+ );
+
+ document.getElementById("enCours").textContent=enCours;
+ document.getElementById("terminees").textContent=terminees.length;
+ document.getElementById("gains").textContent=fcfa(gains);
+
+ message.textContent="Tableau de bord actualisé.";
+}
+
+function actualiserDisponibilite(){
+ document.getElementById("disponibilite").textContent=
+ disponible?"Tu es disponible pour les missions.":"Tu es indisponible actuellement.";
+
+ document.getElementById("toggleBtn").textContent=
+ disponible?"Passer indisponible":"Devenir disponible";
+
+ document.getElementById("toggleBtn").disabled=false;
+}
+
+document.getElementById("toggleBtn").addEventListener("click",async()=>{
+ if(verrou||!utilisateur)return;
+
+ verrou=true;
+ const btn=document.getElementById("toggleBtn");
+ const message=document.getElementById("message");
+
+ btn.disabled=true;
+ btn.textContent="Mise à jour...";
+
+ const nouvelleValeur=!disponible;
+
+ const {data,error}=await db.rpc("set_driver_availability",{
+  p_available:nouvelleValeur
+ });
+
+ if(error){
+  message.textContent="Impossible de modifier la disponibilité : "+error.message;
+ }else{
+  disponible=data;
+  actualiserDisponibilite();
+  message.textContent="Disponibilité mise à jour.";
+ }
+
+ verrou=false;
+ btn.disabled=false;
+});
+
+document.getElementById("deconnexion").addEventListener("click",async()=>{
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  document.getElementById("message").textContent=error.message;
+  return;
+ }
+
+ window.location.href="connexion.html";
+});
+
+chargerDashboard();
+</script>
+</body>
+</html>

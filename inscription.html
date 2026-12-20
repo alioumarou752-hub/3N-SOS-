@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087443">
+<title>Inscription livreur | 3N SOS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f2f7f3;color:#17251d;padding:25px 15px}
+.card{max-width:520px;margin:20px auto;background:white;padding:28px 23px;border-radius:20px;box-shadow:0 10px 35px #123c2412}
+.logo{text-align:center;margin-bottom:25px}
+.logo div{width:60px;height:60px;background:#087443;color:white;border-radius:17px;display:grid;place-items:center;font-size:25px;font-weight:bold;margin:0 auto 12px}
+h1{text-align:center;color:#075b36;font-size:24px}
+.subtitle{text-align:center;color:#718078;font-size:14px;margin-top:8px}
+.group{margin-top:17px}
+label{display:block;font-weight:bold;font-size:14px;margin-bottom:7px}
+input,select{width:100%;padding:13px;border:1px solid #dce7df;border-radius:9px;font-size:15px;background:white}
+input:focus,select:focus{outline:2px solid #b5e1c5}
+.submit{width:100%;padding:15px;margin-top:23px;border:0;border-radius:10px;background:#087443;color:white;font-weight:bold;font-size:16px}
+.submit:disabled{opacity:.6}
+.message{display:none;margin-top:15px;padding:12px;border-radius:9px;font-size:14px;line-height:1.5}
+.error{background:#feecec;color:#a52222}
+.success{background:#e8f5ed;color:#075b36}
+.links{text-align:center;margin-top:20px;font-size:14px}
+a{color:#087443;text-decoration:none}
+.note{margin-top:15px;color:#718078;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="logo">
+<div>3N</div>
+<h1>Devenir livreur</h1>
+<p class="subtitle">Créez votre compte professionnel 3N SOS</p>
+</div>
+
+<form id="signupForm">
+<div class="group">
+<label for="firstName">Prénom</label>
+<input id="firstName" required maxlength="60" placeholder="Votre prénom">
+</div>
+
+<div class="group">
+<label for="lastName">Nom</label>
+<input id="lastName" required maxlength="60" placeholder="Votre nom">
+</div>
+
+<div class="group">
+<label for="email">Adresse e-mail</label>
+<input id="email" type="email" required autocomplete="email" placeholder="exemple@email.com">
+</div>
+
+<div class="group">
+<label for="phone">Téléphone</label>
+<input id="phone" type="tel" required maxlength="20" placeholder="Votre numéro de téléphone">
+</div>
+
+<div class="group">
+<label for="district">Quartier de résidence</label>
+<input id="district" required maxlength="100" placeholder="Votre quartier">
+</div>
+
+<div class="group">
+<label for="vehicle">Moyen de transport</label>
+<select id="vehicle" required>
+<option value="">Choisir</option>
+<option value="Moto">Moto</option>
+<option value="Vélo">Vélo</option>
+<option value="Voiture">Voiture</option>
+</select>
+</div>
+
+<div class="group">
+<label for="password">Mot de passe</label>
+<input id="password" type="password" minlength="8" required autocomplete="new-password" placeholder="8 caractères minimum">
+</div>
+
+<div class="group">
+<label for="confirmPassword">Confirmer le mot de passe</label>
+<input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Répétez le mot de passe">
+</div>
+
+<div id="message" class="message" role="status"></div>
+
+<button type="submit" class="submit" id="signupButton">Créer mon compte</button>
+</form>
+
+<p class="note">Votre compte sera soumis à la validation de l'administration avant de pouvoir recevoir des missions.</p>
+
+<div class="links">
+Déjà inscrit ? <a href="connexion.html">Se connecter</a>
+<br><br>
+<a href="index.html">Retour à l'accueil</a>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://kfbsehewevglugxayxer.supabase.co";
+const SUPABASE_KEY="sb_publishable_Q3QOJqGAmtP5tVL2aH5lRQ_PQLKp3e0";
+
+const form=document.getElementById("signupForm");
+const button=document.getElementById("signupButton");
+const message=document.getElementById("message");
+
+function showMessage(text,type="error"){
+ message.textContent=text;
+ message.className="message "+type;
+ message.style.display="block";
+}
+
+form.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+ message.style.display="none";
+
+ const firstName=document.getElementById("firstName").value.trim();
+ const lastName=document.getElementById("lastName").value.trim();
+ const email=document.getElementById("email").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const district=document.getElementById("district").value.trim();
+ const vehicle=document.getElementById("vehicle").value;
+ const password=document.getElementById("password").value;
+ const confirmPassword=document.getElementById("confirmPassword").value;
+
+ if(password!==confirmPassword){
+  showMessage("Les deux mots de passe ne correspondent pas.");
+  return;
+ }
+
+ if(password.length<8){
+  showMessage("Le mot de passe doit contenir au moins 8 caractères.");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Création du compte...";
+
+ try{
+  if(!window.supabase)throw new Error("Service Supabase indisponible. Vérifiez Internet.");
+
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+  const {data,error}=await client.auth.signUp({
+   email,
+   password,
+   options:{
+    data:{
+     first_name:firstName,
+     last_name:lastName,
+     phone,
+     district,
+     vehicle_type:vehicle,
+     role:"driver"
+    }
+   }
+  });
+
+  if(error)throw error;
+
+  if(data.user){
+   showMessage(
+    data.session
+     ?"Votre compte est créé. Il attend maintenant la validation de l'administration."
+     :"Votre inscription est enregistrée. Vérifiez votre e-mail si une confirmation vous est demandée.",
+    "success"
+   );
+   form.reset();
+  }else{
+   throw new Error("La création du compte n'a pas abouti.");
+  }
+
+ }catch(error){
+  showMessage(error.message||"Erreur lors de l'inscription.");
+ }finally{
+  button.disabled=false;
+  button.textContent="Créer mon compte";
+ }
+});
+</script>
+</body>
+</html>

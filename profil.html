@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3N SOS - Mon profil</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f5;color:#183126}
+header{background:#087b43;color:white;padding:20px}
+main{max-width:650px;margin:25px auto;padding:15px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+nav a{background:white;padding:10px 13px;border-radius:9px;text-decoration:none;color:#087b43;font-weight:bold}
+.card{background:white;padding:20px;border-radius:15px;box-shadow:0 3px 12px #0000000a}
+label{display:block;font-weight:bold;margin:15px 0 7px}
+input,select{width:100%;padding:13px;border:1px solid #d7e0da;border-radius:9px;font-size:16px;background:white}
+button{width:100%;margin-top:20px;background:#087b43;color:white;border:0;padding:14px;border-radius:9px;font-weight:bold;font-size:16px}
+.logout{background:#b83232}
+#message{margin-top:15px;line-height:1.5}
+small{color:#68776e}
+</style>
+</head>
+<body>
+<header><h2>3N SOS — Espace livreur</h2></header>
+
+<main>
+<nav>
+<a href="tableau-de-bord.html">Accueil</a>
+<a href="commandes.html">Mes missions</a>
+<a href="livraison.html">Livraisons</a>
+<a href="historique.html">Historique</a>
+<a href="revenus.html">Revenus</a>
+</nav>
+
+<h1>Mon profil</h1>
+
+<div class="card">
+<form id="profilForm">
+
+<label>Prénom</label>
+<input id="prenom" type="text" required>
+
+<label>Nom</label>
+<input id="nom" type="text" required>
+
+<label>Numéro de téléphone</label>
+<input id="telephone" type="tel" required>
+
+<label>Quartier</label>
+<input id="quartier" type="text" required>
+
+<label>Type de véhicule</label>
+<select id="vehicule" required>
+<option value="Moto">Moto</option>
+<option value="Voiture">Voiture</option>
+<option value="Vélo">Vélo</option>
+</select>
+
+<button type="submit" id="saveBtn">Enregistrer les modifications</button>
+</form>
+
+<p id="message"></p>
+<button class="logout" id="deconnexion">Se déconnecter</button>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://kfbsehewevglugxayxer.supabase.co";
+const SUPABASE_KEY="sb_publishable_Q3QOJqGAmtP5tVL2aH5lRQ_PQLKp3e0";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let utilisateur=null;
+
+async function chargerProfil(){
+ const message=document.getElementById("message");
+ message.textContent="Chargement du profil...";
+
+ const {data:{user},error:authError}=await db.auth.getUser();
+
+ if(authError||!user){
+  window.location.href="connexion.html";
+  return;
+ }
+
+ utilisateur=user;
+
+ const {data:profil,error:profilError}=await db
+  .from("profiles")
+  .select("first_name,last_name,phone,district")
+  .eq("id",user.id)
+  .maybeSingle();
+
+ if(profilError){
+  message.textContent="Erreur de chargement : "+profilError.message;
+  return;
+ }
+
+ const {data:livreur,error:livreurError}=await db
+  .from("driver_profiles")
+  .select("district,vehicle_type,status")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(livreurError){
+  message.textContent="Erreur de chargement du profil livreur : "+livreurError.message;
+  return;
+ }
+
+ if(!livreur){
+  message.textContent="Profil livreur introuvable. Contacte l'administration.";
+  return;
+ }
+
+ document.getElementById("prenom").value=profil?.first_name||user.user_metadata?.first_name||"";
+ document.getElementById("nom").value=profil?.last_name||user.user_metadata?.last_name||"";
+ document.getElementById("telephone").value=profil?.phone||user.user_metadata?.phone||"";
+ document.getElementById("quartier").value=livreur.district||profil?.district||"";
+ document.getElementById("vehicule").value=livreur.vehicle_type||"Moto";
+
+ message.textContent="Statut du compte : "+livreur.status;
+}
+
+document.getElementById("profilForm").addEventListener("submit",async(e)=>{
+ e.preventDefault();
+
+ if(!utilisateur)return;
+
+ const message=document.getElementById("message");
+ const btn=document.getElementById("saveBtn");
+
+ btn.disabled=true;
+ btn.textContent="Enregistrement...";
+
+ const {error}=await db.rpc("update_driver_profile",{
+  p_first_name:document.getElementById("prenom").value.trim(),
+  p_last_name:document.getElementById("nom").value.trim(),
+  p_phone:document.getElementById("telephone").value.trim(),
+  p_district:document.getElementById("quartier").value.trim(),
+  p_vehicle_type:document.getElementById("vehicule").value
+ });
+
+ btn.disabled=false;
+ btn.textContent="Enregistrer les modifications";
+
+ if(error){
+  message.textContent="Erreur : "+error.message;
+  return;
+ }
+
+ message.textContent="Profil mis à jour avec succès.";
+});
+
+document.getElementById("deconnexion").addEventListener("click",async()=>{
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  document.getElementById("message").textContent=error.message;
+  return;
+ }
+
+ window.location.href="connexion.html";
+});
+
+chargerProfil();
+</script>
+</body>
+</html>

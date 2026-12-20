@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087443">
+<title>Connexion livreur | 3N SOS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f2f7f3;min-height:100vh;display:grid;place-items:center;padding:20px;color:#17251d}
+.card{width:100%;max-width:430px;background:white;padding:30px 24px;border-radius:20px;box-shadow:0 10px 35px #123c2412}
+.logo{text-align:center;margin-bottom:28px}
+.logo div{background:#087443;color:white;width:65px;height:65px;border-radius:18px;display:grid;place-items:center;font-size:25px;font-weight:bold;margin:auto auto 12px}
+h1{text-align:center;color:#075b36;font-size:25px}
+.subtitle{text-align:center;color:#718078;font-size:14px;margin-top:8px}
+.form-group{margin-top:20px}
+label{display:block;font-size:14px;font-weight:bold;margin-bottom:8px}
+input{width:100%;padding:14px;border:1px solid #dce7df;border-radius:10px;font-size:15px}
+input:focus{outline:2px solid #b5e1c5;border-color:#087443}
+.password{display:flex;gap:7px}
+.password input{flex:1;min-width:0}
+.password button{padding:0 10px;border:0;background:#e8f5ed;color:#087443;border-radius:9px}
+.submit{width:100%;margin-top:24px;padding:15px;border:0;border-radius:10px;background:#087443;color:white;font-weight:bold;font-size:16px}
+.submit:disabled{opacity:.6}
+.message{display:none;margin-top:16px;padding:12px;border-radius:9px;font-size:14px;line-height:1.5}
+.error{background:#feecec;color:#a52222}
+.success{background:#e8f5ed;color:#075b36}
+.links{text-align:center;margin-top:20px;font-size:14px;line-height:2}
+a{color:#087443;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="logo">
+<div>3N</div>
+<h1>Connexion livreur</h1>
+<p class="subtitle">Accédez à votre espace professionnel</p>
+</div>
+
+<form id="loginForm">
+<div class="form-group">
+<label for="email">Adresse e-mail</label>
+<input id="email" type="email" autocomplete="username" placeholder="Votre e-mail" required>
+</div>
+
+<div class="form-group">
+<label for="password">Mot de passe</label>
+<div class="password">
+<input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required>
+<button type="button" id="togglePassword">Voir</button>
+</div>
+</div>
+
+<div id="message" class="message" role="status"></div>
+
+<button class="submit" id="loginButton" type="submit">Se connecter</button>
+</form>
+
+<div class="links">
+<a href="#" id="forgotPassword">Mot de passe oublié ?</a>
+<br>
+Pas encore inscrit ? <a href="inscription.html">Créer un compte</a>
+<br>
+<a href="index.html">Retour à l'accueil</a>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://kfbsehewevglugxayxer.supabase.co";
+const SUPABASE_KEY="sb_publishable_Q3QOJqGAmtP5tVL2aH5lRQ_PQLKp3e0";
+
+const message=document.getElementById("message");
+const button=document.getElementById("loginButton");
+
+function showMessage(text,type="error"){
+ message.textContent=text;
+ message.className="message "+type;
+ message.style.display="block";
+}
+
+document.getElementById("togglePassword").addEventListener("click",()=>{
+ const field=document.getElementById("password");
+ field.type=field.type==="password"?"text":"password";
+ document.getElementById("togglePassword").textContent=field.type==="password"?"Voir":"Masquer";
+});
+
+async function init(){
+ if(!window.supabase){
+  showMessage("Impossible de charger le service de connexion. Vérifiez votre connexion Internet.");
+  return null;
+ }
+ return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}
+
+document.getElementById("loginForm").addEventListener("submit",async(e)=>{
+ e.preventDefault();
+ button.disabled=true;
+ button.textContent="Connexion...";
+ message.style.display="none";
+
+ try{
+  const client=await init();
+  if(!client) return;
+
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error) throw error;
+
+  const user=data.user;
+
+  const {data:driver,error:driverError}=await client
+   .from("driver_profiles")
+   .select("status")
+   .eq("user_id",user.id)
+   .maybeSingle();
+
+  if(driverError) throw driverError;
+
+  if(!driver){
+   await client.auth.signOut();
+   throw new Error("Aucun profil livreur n'est associé à ce compte.");
+  }
+
+  if(driver.status!=="approved"){
+   await client.auth.signOut();
+   throw new Error(driver.status==="pending"?"Votre compte est en attente de validation.":"Votre compte livreur n'est pas autorisé.");
+  }
+
+  window.location.href="tableau-de-bord.html";
+
+ }catch(error){
+  showMessage(error.message||"Une erreur est survenue.");
+ }finally{
+  button.disabled=false;
+  button.textContent="Se connecter";
+ }
+});
+
+document.getElementById("forgotPassword").addEventListener("click",async(e)=>{
+ e.preventDefault();
+ const email=document.getElementById("email").value.trim();
+ if(!email){showMessage("Saisissez d'abord votre adresse e-mail.");return;}
+
+ try{
+  const client=await init();
+  if(!client)return;
+  const {error}=await client.auth.resetPasswordForEmail(email,{
+   redirectTo:window.location.origin+window.location.pathname
+  });
+  if(error)throw error;
+  showMessage("Si cette adresse est enregistrée, un e-mail de réinitialisation sera envoyé.","success");
+ }catch(error){
+  showMessage(error.message);
+ }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3N SOS - Historique</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f5;color:#183126}
+header{background:#087b43;color:white;padding:20px}
+header h2{margin:0}
+main{max-width:850px;margin:25px auto;padding:15px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+nav a{background:white;padding:10px 13px;border-radius:9px;text-decoration:none;color:#087b43;font-weight:bold}
+h1{font-size:25px}
+.card{background:white;border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 3px 12px #0000000a}
+.line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small{color:#68776e}
+.status{font-weight:bold;color:#087b43}
+.cancel{color:#c0392b}
+.money{font-weight:bold}
+button{background:#087b43;color:white;border:0;padding:12px 18px;border-radius:9px;font-weight:bold}
+#message{text-align:center;padding:20px;color:#68776e}
+</style>
+</head>
+<body>
+<header><h2>3N SOS — Espace livreur</h2></header>
+<main>
+<nav>
+<a href="tableau-de-bord.html">Accueil</a>
+<a href="commandes.html">Mes missions</a>
+<a href="livraison.html">Livraisons</a>
+<a href="revenus.html">Revenus</a>
+<a href="profil.html">Profil</a>
+</nav>
+
+<h1>Mon historique</h1>
+<p>Retrouve ici tes livraisons terminées et les missions annulées.</p>
+<div id="message">Chargement de ton historique...</div>
+<div id="historique"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://kfbsehewevglugxayxer.supabase.co";
+const SUPABASE_KEY="sb_publishable_Q3QOJqGAmtP5tVL2aH5lRQ_PQLKp3e0";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function dateFR(date){
+ return date ? new Date(date).toLocaleString("fr-FR") : "Date indisponible";
+}
+
+function afficher(commande){
+ const annule=commande.status==="cancelled";
+ const type=commande.order_type==="parcel" ? "Colis" : "Gaz";
+ const montant=Number(commande.driver_earning||0);
+
+ return `
+ <div class="card">
+  <div class="line">
+   <strong>${type} — Mission #${String(commande.id).slice(0,8)}</strong>
+   <span class="status ${annule?"cancel":""}">
+    ${annule?"Annulée":"Terminée"}
+   </span>
+  </div>
+  <p><small>Date : ${dateFR(commande.created_at)}</small></p>
+  <p>Distance : ${commande.distance_km ?? "Non renseignée"} km</p>
+  ${!annule?`<p class="money">Gain prévu : ${montant.toLocaleString("fr-FR")} FCFA</p>`:""}
+ </div>`;
+}
+
+async function charger(){
+ const message=document.getElementById("message");
+ const zone=document.getElementById("historique");
+
+ const {data:{user},error:authError}=await db.auth.getUser();
+
+ if(authError||!user){
+  message.textContent="Connecte-toi pour consulter ton historique.";
+  return;
+ }
+
+ const {data,error}=await db
+ .from("delivery_orders")
+ .select("id,status,order_type,distance_km,driver_earning,created_at")
+ .eq("assigned_driver_id",user.id)
+ .in("status",["delivered","cancelled"])
+ .order("created_at",{ascending:false});
+
+ if(error){
+  message.textContent="Impossible de charger l'historique : "+error.message;
+  return;
+ }
+
+ if(!data||data.length===0){
+  message.textContent="Aucune mission terminée ou annulée pour le moment.";
+  return;
+ }
+
+ message.textContent=data.length+" mission(s) dans ton historique.";
+ zone.innerHTML=data.map(afficher).join("");
+}
+
+charger();
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087443">
+<title>Mes commandes | 3N SOS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f3f7f4;color:#17251d}
+header{background:#087443;color:white;padding:18px}
+.header-inner{max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:22px}
+header a{color:white;text-decoration:none;font-size:14px}
+main{max-width:900px;margin:25px auto;padding:0 15px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px}
+.top p{color:#718078;font-size:14px;margin-top:5px}
+button{cursor:pointer}
+.refresh{background:#087443;color:white;border:0;border-radius:9px;padding:11px 14px}
+.order{background:white;border-radius:15px;padding:18px;margin-bottom:15px;box-shadow:0 5px 20px #123c240a}
+.order-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:15px}
+.order-number{font-weight:bold;color:#075b36}
+.status{font-size:12px;padding:7px 10px;background:#fff0d8;color:#885900;border-radius:20px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.detail small{display:block;color:#849087;font-size:12px;margin-bottom:5px}
+.detail strong{font-size:14px;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.action{padding:12px 14px;border:0;border-radius:9px;text-decoration:none;font-weight:bold;font-size:13px}
+.call{background:#e8f5ed;color:#087443}
+.start{background:#087443;color:white}
+.action:disabled{opacity:.5}
+.message{background:white;border-radius:12px;padding:20px;text-align:center;color:#718078}
+.notes{margin-top:14px;background:#f7f8f7;padding:12px;border-radius:9px;font-size:13px}
+@media(max-width:500px){.details{grid-template-columns:1fr}.top h2{font-size:19px}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="header-inner">
+  <h1>📦 Mes commandes</h1>
+  <a href="tableau-de-bord.html">← Tableau de bord</a>
+ </div>
+</header>
+
+<main>
+ <div class="top">
+  <div>
+   <h2>Mes missions</h2>
+   <p>Commandes attribuées par l'administration.</p>
+  </div>
+  <button class="refresh" id="refreshBtn">Actualiser</button>
+ </div>
+
+ <div id="ordersList">
+  <div class="message">Chargement des commandes...</div>
+ </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://kfbsehewevglugxayxer.supabase.co";
+const SUPABASE_KEY="sb_publishable_Q3QOJqGAmtP5tVL2aH5lRQ_PQLKp3e0";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const list=document.getElementById("ordersList");
+const refreshBtn=document.getElementById("refreshBtn");
+let user=null;
+let loading=false;
+
+function message(text){
+ list.innerHTML="";
+ const box=document.createElement("div");
+ box.className="message";
+ box.textContent=text;
+ list.appendChild(box);
+}
+
+function detail(container,label,value){
+ const div=document.createElement("div");
+ div.className="detail";
+ const small=document.createElement("small");
+ small.textContent=label;
+ const strong=document.createElement("strong");
+ strong.textContent=value===null||value===undefined||value===""?"Non renseigné":String(value);
+ div.append(small,strong);
+ container.appendChild(div);
+}
+
+function makeCard(order){
+ const card=document.createElement("article");
+ card.className="order";
+
+ const head=document.createElement("div");
+ head.className="order-head";
+
+ const number=document.createElement("span");
+ number.className="order-number";
+ number.textContent="Commande #"+order.id.slice(0,8);
+
+ const status=document.createElement("span");
+ status.className="status";
+ status.textContent=order.status==="in_delivery"?"En livraison":"Mission attribuée";
+
+ head.append(number,status);
+
+ const details=document.createElement("div");
+ details.className="details";
+
+ detail(details,"Type",order.order_type==="parcel"?"Livraison de colis":"Gaz");
+ detail(details,"Client",order.customer_name);
+ detail(details,"Téléphone",order.customer_phone);
+
+ if(order.order_type==="parcel"){
+  detail(details,"Description du colis",order.item_description);
+  detail(details,"Récupération",order.pickup_address);
+  detail(details,"Quartier de récupération",order.pickup_district);
+  detail(details,"Téléphone de récupération",order.pickup_phone);
+  detail(details,"Téléphone destination",order.destination_phone);
+ }else{
+  detail(details,"Marque de gaz",order.gas_brand);
+  detail(details,"Format",order.gas_size);
+  detail(details,"Quantité",order.quantity);
+ }
+
+ detail(details,"Adresse de livraison",order.delivery_address);
+ detail(details,"Quartier",order.district);
+ detail(details,"Distance",order.distance_km!=null?order.distance_km+" km":null);
+ detail(details,"Votre rémunération",order.driver_earning!=null?Number(order.driver_earning).toLocaleString("fr-FR")+" FCFA":null);
+
+ card.append(head,details);
+
+ if(order.notes){
+  const notes=document.createElement("p");
+  notes.className="notes";
+  notes.textContent="Précisions : "+order.notes;
+  card.appendChild(notes);
+ }
+
+ const actions=document.createElement("div");
+ actions.className="actions";
+
+ if(order.customer_phone){
+  const call=document.createElement("a");
+  call.className="action call";
+  call.href="tel:"+String(order.customer_phone).replace(/[^\d+]/g,"");
+  call.textContent="📞 Appeler le client";
+  actions.appendChild(call);
+ }
+
+ if(["assigned","accepted"].includes(order.status)){
+  const start=document.createElement("button");
+  start.className="action start";
+  start.textContent="Commencer la livraison";
+
+  start.addEventListener("click",async()=>{
+   start.disabled=true;
+   start.textContent="Démarrage...";
+   try{
+    const {error}=await client.rpc("start_delivery",{p_order_id:order.id});
+    if(error)throw error;
+    await loadOrders();
+   }catch(error){
+    alert("Impossible de démarrer : "+error.message);
+    start.disabled=false;
+    start.textContent="Commencer la livraison";
+   }
+  });
+
+  actions.appendChild(start);
+ }
+
+ if(order.status==="in_delivery"){
+  const ongoing=document.createElement("span");
+  ongoing.className="action call";
+  ongoing.textContent="Livraison en cours";
+  actions.appendChild(ongoing);
+ }
+
+ card.appendChild(actions);
+ return card;
+}
+
+async function loadOrders(){
+ if(loading)return;
+ loading=true;
+ refreshBtn.disabled=true;
+
+ try{
+  const {data,error}=await client
+   .from("delivery_orders")
+   .select("id,customer_name,customer_phone,delivery_address,district,gas_size,gas_brand,quantity,notes,status,created_at,order_type,item_description,pickup_address,pickup_district,pickup_phone,destination_phone,distance_km,driver_earning")
+   .eq("assigned_driver_id",user.id)
+   .in("status",["assigned","accepted","in_delivery"])
+   .order("created_at",{ascending:false});
+
+  if(error)throw error;
+
+  list.innerHTML="";
+  if(!data||!data.length){
+   message("Aucune mission attribuée pour le moment.");
+   return;
+  }
+
+  data.forEach(order=>list.appendChild(makeCard(order)));
+
+ }catch(error){
+  console.error(error);
+  message("Erreur de chargement : "+error.message);
+ }finally{
+  loading=false;
+  refreshBtn.disabled=false;
+ }
+}
+
+async function init(){
+ const {data:{user:connectedUser},error}=await client.auth.getUser();
+ if(error||!connectedUser){location.href="connexion.html";return;}
+
+ user=connectedUser;
+
+ const {data:driver,error:driverError}=await client
+  .from("driver_profiles")
+  .select("status")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(driverError)throw driverError;
+ if(!driver||driver.status!=="approved"){
+  await client.auth.signOut();
+  location.href="connexion.html";
+  return;
+ }
+
+ await loadOrders();
+}
+
+refreshBtn.addEventListener("click",loadOrders);
+init().catch(error=>message("Erreur : "+error.message));
+setInterval(()=>{if(user)loadOrders()},15000);
+</script>
+</body>
+</html>
